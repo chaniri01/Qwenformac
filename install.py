@@ -1,4 +1,4 @@
-"""One-command, local-only installer and controller for Apple Silicon."""
+"""Install and control Qwen on Apple Silicon, with optional private LAN sharing."""
 import argparse
 import datetime
 import fcntl
@@ -190,7 +190,8 @@ def prepare_engine(major, assets):
 def install_console():
     src = HERE / "console"
     sources = sorted(src.glob("*.swift"))
-    revision = hashlib.sha256(b"".join(p.read_bytes() for p in sources) + Path(__file__).read_bytes()).hexdigest()
+    lan = HERE / "lan.py"
+    revision = hashlib.sha256(b"".join(p.read_bytes() for p in sources + [lan, Path(__file__)])).hexdigest()
     meta = "Contents/Info.plist"
     bundle_id = "local.ingenuityprint.QwenConsole"
     previous = None
@@ -209,6 +210,9 @@ def install_console():
         bundle = Path(tmp) / CONSOLE.name
         bin_dir = bundle / "Contents/MacOS"
         bin_dir.mkdir(parents=True)
+        resources = bundle / "Contents/Resources"
+        resources.mkdir()
+        shutil.copyfile(lan, resources / "lan.py")
         for output, inputs in [("QwenConsole", ["Core","Clipboard","Keys","Console"]),
                                ("control", ["Core","Control"])]:
             subprocess.run(["/usr/bin/swiftc", "-module-cache-path", str(CACHE / "swift-cache"),
@@ -217,7 +221,7 @@ def install_console():
         (bundle / meta).write_bytes(plistlib.dumps({
             "CFBundleIdentifier":bundle_id, "CFBundleExecutable":"QwenConsole",
             "CFBundleName":"Qwen Console", "CFBundlePackageType":"APPL",
-            "CFBundleShortVersionString":"1.1", "CFBundleVersion":"2",
+            "CFBundleShortVersionString":"1.2", "CFBundleVersion":"3",
             "LSMinimumSystemVersion":"15.0", "NSPrincipalClass":"NSApplication",
             "SourceRevision":revision}))
         subprocess.run(["/usr/bin/codesign","--force","--sign","-",str(bundle)], check=True)
@@ -268,7 +272,12 @@ def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("action", nargs="?", choices=["start","stop","status","verify"], default="start")
     args.add_argument("--no-gui", action="store_true")
+    mode = args.add_mutually_exclusive_group()
+    mode.add_argument("--lan", action="store_true", help="Enable LAN inference on this private network")
+    mode.add_argument("--local", action="store_true", help="Disable LAN sharing")
     options = args.parse_args()
+    if options.action != "start" and (options.lan or options.local):
+        args.error("Use --lan and --local only when starting the server.")
     os.umask(0o077)
     check(os.geteuid() != 0, "Run as your regular macOS login, without sudo.")
     major = int(platform.mac_ver()[0].split(".")[0])
@@ -290,7 +299,8 @@ def main():
         if options.action == "verify":
             print("Verified runtime, model and console.")
             return
-        subprocess.run([str(control),"start"],check=True)
+        action = "lan" if options.lan else "local" if options.local else "start"
+        subprocess.run([str(control), action], check=True)
         if not options.no_gui:
             subprocess.run(["/usr/bin/open", *(["-n"] if fresh else []), str(CONSOLE)],check=True)
         print("Checking access and model readiness...")

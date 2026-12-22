@@ -98,7 +98,27 @@ enum Service {
         return run("/bin/launchctl",["submit","-l",label,"--",cli,"serve","--host","127.0.0.1","--port","8000","--base-path",FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".omlx").path]).0 == 0
     }
     static func stop() -> Bool {
-        guard status() == .running else { return false }
+        guard status() == .running, LAN.command("stop") != nil else { return false }
         return run("/bin/launchctl",["remove",label]).0 == 0
+    }
+}
+
+enum LAN {
+    // A non-empty result is the running endpoint. A nil result indicates an error.
+    static func command(_ action:String) -> String? {
+        let script = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications/Qwen Console.app/Contents/Resources/lan.py")
+        let python = URL(fileURLWithPath:Service.cli).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Python/cpython-3.11/bin/python3")
+        let process = Process()
+        process.executableURL = python
+        process.arguments = ["-I", "-B", script.path, action]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        do { try process.run() } catch { return nil }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { return nil }
+        return String(decoding:data,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
     }
 }

@@ -1,16 +1,16 @@
 # Qwen for Mac
 
-Run Qwen4 on Apple Silicon with a Korean macOS console, local API keys and an OpenAI-compatible HTTP endpoint. The server listens on **127.0.0.1:8000**. Only clients on the same Mac can connect. This installer does not change IngenuityPrint or publish your service.
+Run Qwen4 on Apple Silicon with a Korean macOS console, user API keys and an OpenAI-compatible endpoint. The local model server and admin UI stay on **127.0.0.1:8000**. Use **`./start --lan`** to let clients on the same trusted private subnet use the model over HTTP on port **8001**.
 
 ## Start
 
-Clone the public repository and start in one command. No GitHub login, SSH key, access token or GitHub CLI is required.
+Clone the public repository and start a LAN server in one command. No GitHub login, SSH key, access token or GitHub CLI is required. Use `./start --local` instead on a shared or untrusted network. HTTP leaves API keys, prompts and replies unencrypted.
 
 ```sh
-git clone --depth 1 https://github.com/chaniri01/Qwenformac.git && cd Qwenformac && ./start
+git clone --depth 1 https://github.com/chaniri01/Qwenformac.git && cd Qwenformac && ./start --lan
 ```
 
-For an existing clone, run `git pull --ff-only` once to update the installer. Then run `./start` inside the repository. For a browser install, [download the installer ZIP](https://github.com/chaniri01/Qwenformac/releases/download/offline-v1/Qwenformac-mac.zip), extract it and run `bash start` inside the extracted folder. GitHub's automatically generated source archives for the original offline-v1 tag contain the older installer that asks for credentials.
+For an existing clone, run `git pull --ff-only && ./start --lan` inside the repository. For a browser install, [download the installer ZIP](https://github.com/chaniri01/Qwenformac/releases/download/offline-v1/Qwenformac-mac.zip), extract it and run `bash start --lan` inside the extracted folder. The original offline-v1 source archives at the bottom of the release contain an older installer that asks for credentials.
 
 **Requirements** — Apple Silicon, a logged-in macOS 15, 26 or 27 desktop, Apple Command Line Tools already installed, and port 8000 free. Target a 48 GB or larger Mac with at least 45 GB free on its internal disk. Run as your regular user. On a restricted network, have IT provision Command Line Tools before setup. The installer uses Apple's Python and Swift. It does not require Homebrew or pip.
 
@@ -34,10 +34,22 @@ If you need to transfer files manually, open [offline-v1](https://github.com/cha
 From the repository, use the absolute path of that folder. The example assumes you saved the files in `~/Downloads/QwenAssets`.
 
 ```sh
-QWEN_ASSET_DIR="$HOME/Downloads/QwenAssets" ./start
+QWEN_ASSET_DIR="$HOME/Downloads/QwenAssets" ./start --lan
 ```
 
 This mode reads only the supplied directory for installation files. It never falls back to a network download and leaves those files intact. Allow about 80 GB free before downloading if both copies will share a disk. Use a separate disk for the attachments to reduce internal storage use. The installer checks [release-lock.json](release-lock.json) for each attachment and [model-lock.json](model-lock.json) for each of the 22 restored files. See [third-party notices](THIRD-PARTY-NOTICES.txt) for provenance and licensing.
+
+## Share the model on a trusted LAN
+
+<img src="docs/lan.png" alt="LAN sharing switch and address copy buttons with a sample address" width="488">
+
+1. On the server Mac, use **사내 접속 → 사내망에서 사용** or run `./start --lan`. Use **API 주소 복사** for the base URL or **채팅 주소 복사** for IngenuityPrint. The IP in this illustration is an example.
+2. Under **API 키 관리**, issue a separate key for each client. Send the key privately and use it as a bearer credential. The LAN service rejects missing, invalid, revoked and administrator keys. Keep the administrator key on the server Mac.
+3. From a second PC on the same IPv4 subnet, open the copied base URL plus `/models` without credentials. A 401 response confirms reachability. A client with a valid user key should receive the model list. If the connection times out, check the Mac's incoming connection permissions, port 8001 and network client isolation.
+
+Only `GET /v1/models` and `POST /v1/chat/completions` are available over the LAN. Chat supports streaming, tool calls, reasoning settings, text and inline PNG, JPEG or WebP screenshots. The request body limit is 32 MiB. The service uses the pinned runtime's libraries and forwards authorized requests to the local model server.
+
+The listener binds to the private IPv4 address of the default Wi-Fi or Ethernet interface. It accepts clients in that interface's subnet. Avoid port forwarding. Turn sharing off before moving the Mac to another network. A matching IP and subnet alone do not identify a trusted network. If the address changes, enable sharing again and copy the new URL.
 
 ## Everyday controls
 
@@ -45,7 +57,9 @@ This mode reads only the supplied directory for installation files. It never fal
 | --- | --- |
 | Open after login | Finder → Go → Go to Folder → `~/Applications` → **Qwen Console** |
 | Start / stop | **서버 시작** / **서버 중지**. Stopping interrupts pending requests. |
-| Start with the console | `./start` |
+| Start with the console | `./start` uses local access on first use and remembers LAN sharing for the same address and subnet |
+| Share on a trusted subnet | `./start --lan` or turn on **사내 접속** |
+| Disable sharing while keeping local inference | `./start --local` or turn off **사내 접속** |
 | Start without opening a window | `./start --no-gui` |
 | Check the managed process and listening port | `./start status` |
 | Stop the managed server | `./start stop` |
@@ -67,15 +81,15 @@ The macOS login owns the local plaintext credentials in `~/.omlx/settings.json` 
 
 ## IngenuityPrint
 
-Use **사용 키 복사** and set `LM_STUDIO_API_KEY` privately in the client. The current adapter expects the full chat endpoint. The other settings are:
+Set `LM_STUDIO_API_KEY` privately in the client using the user's key. The current adapter expects the full chat endpoint. For another PC, replace the example URL below with the value from **사내 접속 → 채팅 주소 복사**.
 
 ```dotenv
 INGENUITY_LLM=lmstudio
-LM_STUDIO_URL=http://127.0.0.1:8000/v1/chat/completions
+LM_STUDIO_URL=http://192.168.10.20:8001/v1/chat/completions
 LM_STUDIO_MODEL=Qwen4-35B-A3B-oQ4e-mtp
 ```
 
-For a client that appends its own route, use `http://127.0.0.1:8000/v1` as its base URL. A client running on another computer cannot use this loopback address.
+For a client that appends its own route, use **API 주소 복사**. Clients running directly on the server Mac can use `http://127.0.0.1:8000/v1/chat/completions` and the **사용 키 복사** shortcut.
 
 ## Try function calling
 
@@ -112,4 +126,4 @@ See the [HTTP walkthrough](docs/api.md) for a full request, response and tool-re
 
 ## Verification
 
-Run `./tests/run` for installer, UI state, clipboard, argument-validation and build checks. Run `./tests/run --live` after setup to issue and revoke a temporary key and exercise all three tools with the default client key. This uses a real local oMLX instance. The UI illustration is rendered with sample names.
+Run `./tests/run` for installer, LAN policy, UI state, clipboard, argument-validation and build checks. Run `./tests/run --live` after setup to issue and revoke a temporary key and exercise all three tools with the default client key. Run `python3 -B tests/live_lan.py` on the server Mac with sharing enabled to exercise LAN authentication, revocation, route restrictions, chat and streaming through the LAN IP. This test uses a temporary key and a live local oMLX instance. Check reachability from another PC separately.

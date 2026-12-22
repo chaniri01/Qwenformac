@@ -10,7 +10,9 @@ struct Console: View {
     @State private var note = "모델 설정은 관리 화면에서 바꿀 수 있어요."
     @State private var confirm = false
     @State private var hasClient = false
-    @State private var managing = false
+    @State private var tab = 0
+    @State private var endpoint = ""
+    @State private var lanError = false
     @State private var rows:[UserKey] = []
     @State private var name = ""
     @State private var revoke:UserKey?
@@ -28,7 +30,7 @@ struct Console: View {
         guard !working else { return }
         working = true
         Task {
-            let (next, exists, success) = await Task.detached {
+            let (next, exists, success, url) = await Task.detached {
                 var success = true
                 if action == "start" { success = Service.start() }
                 if action == "stop" { success = Service.stop() }
@@ -40,16 +42,61 @@ struct Console: View {
                         next = Service.status()
                     }
                 }
-                return (next, Profile.current()?.secret(admin:false) != nil, success)
+                var mode = "status"
+                if action == "start" && next == .running { mode = "resume" }
+                if action == "on" && next == .running { mode = "on" }
+                if action == "off" { mode = "off" }
+                let url = LAN.command(mode)
+                return (next, Profile.current()?.secret(admin:false) != nil, success, url)
             }.value
             status = next
+            lanError = url == nil
+            if let url { endpoint = url }
             working = false
             hasClient = exists
             rows = Profile.current()?.users ?? []
-            if !success { note = "작업을 완료하지 못했어요. 상태를 다시 확인하세요." }
+            if lanError { note = "사내망 연결과 8001번 포트를 확인해 주세요." }
+            else if !success { note = "작업을 완료하지 못했어요. 상태를 다시 확인하세요." }
+            else if action == "on" && !endpoint.isEmpty { note = "사내 접속을 켰어요. 사용자별로 키를 발급해 주세요." }
+            else if action == "off" { note = "사내 접속을 껐어요. 이 Mac에서는 계속 사용할 수 있어요." }
             else if action == "open" && next == .running { NSWorkspace.shared.open(admin) }
             else if action == "start" && next == .running { note = "서버가 준비됐어요. 관리 화면을 열 수 있어요." }
             else if action == "stop" { note = "서버를 중지했어요." }
+        }
+    }
+
+    private var sharing:some View {
+        VStack(alignment:.leading,spacing:12) {
+            HStack {
+                Label("사내망에서 사용",systemImage:"network").font(.headline)
+                Spacer()
+                Toggle("사내 접속",isOn:Binding(get:{ !endpoint.isEmpty },
+                    set:{ refresh($0 ? "on" : "off") }))
+                    .labelsHidden().toggleStyle(.switch)
+                    .disabled(working || (status != .running && endpoint.isEmpty))
+            }
+            if !endpoint.isEmpty && !lanError {
+                Text(endpoint).font(.system(.body,design:.monospaced)).textSelection(.enabled)
+                HStack {
+                    Button("API 주소 복사") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(endpoint,forType:.string)
+                        note = "API 기본 주소를 복사했어요."
+                    }
+                    Button("채팅 주소 복사") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(endpoint + "/chat/completions", forType:.string)
+                        note = "IngenuityPrint용 채팅 주소를 복사했어요."
+                    }
+                }
+                Text("사용자 키가 필요해요. 관리 화면은 이 Mac에서만 열려요.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text("같은 사내망에 있는 PC에서 사용자 키로 모델을 호출할 수 있어요.")
+                    .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
+            Label("HTTP는 암호화되지 않아요. 신뢰하는 사내망에서만 켜세요.",systemImage:"lock.open")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
     private func copyKey(_ isAdmin: Bool) {
@@ -120,7 +167,9 @@ struct Console: View {
                 Image(systemName:"cpu.fill").font(.system(size:26)).foregroundStyle(.teal)
                 VStack(alignment:.leading,spacing:3) {
                     Text("Qwen4").font(.title.bold())
-                    Text("35B-A3B  ·  oMLX  ·  이 Mac에서만 사용").font(.callout).foregroundStyle(.secondary)
+                    Text(lanError ? "35B-A3B  ·  사내 접속 확인 필요" :
+                        endpoint.isEmpty ? "35B-A3B  ·  oMLX  ·  이 Mac에서만 사용" : "35B-A3B  ·  oMLX  ·  사내 접속 켜짐")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Circle().fill(status == .running ? Color.green : Color.secondary).frame(width:8,height:8)
@@ -136,11 +185,14 @@ struct Console: View {
                 }
                 Button("관리 화면 열기") { refresh("open") }.buttonStyle(.borderedProminent).disabled(status != .running)
             }.controlSize(.large).disabled(working)
-            Picker("설정",selection:$managing) {
-                Text("서버와 로그인").tag(false)
-                Text("API 키 관리").tag(true)
+            Picker("설정",selection:$tab) {
+                Text("서버와 로그인").tag(0)
+                Text("API 키 관리").tag(1)
+                Text("사내 접속").tag(2)
             }.pickerStyle(.segmented).labelsHidden()
-            if managing {
+            if tab == 2 {
+                sharing
+            } else if tab == 1 {
                 keyList
             } else {
             HStack {

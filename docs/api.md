@@ -1,6 +1,6 @@
 # Calling Qwen4 from an application
 
-The server accepts `POST http://127.0.0.1:8000/v1/chat/completions`. Set `Content-Type: application/json` and supply the user credential in the `Authorization` header using the `Bearer` scheme. Keep secrets out of the request body.
+On the server Mac use `POST http://127.0.0.1:8000/v1/chat/completions`. From another PC on the same trusted subnet, use the full address copied from **사내 접속 → 채팅 주소 복사**. The LAN endpoint uses HTTP on port 8001. Set `Content-Type: application/json` and supply the user credential in the `Authorization` header using the `Bearer` scheme. Keep secrets out of the request body.
 
 ## 1. Ask for a tool call
 
