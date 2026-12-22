@@ -4,33 +4,26 @@ Run Qwen4 on Apple Silicon with a Korean macOS console, local API keys and an Op
 
 ## Start
 
-From the downloaded repository, run one command in Terminal.
+Clone the public repository and start in one command. No GitHub login, SSH key, access token or GitHub CLI is required.
 
 ```sh
-./start
+git clone --depth 1 https://github.com/chaniri01/Qwenformac.git && cd Qwenformac && ./start
 ```
 
-If you have SSH access to this private repository, you can clone and start in one line.
-
-```sh
-git clone git@github.com:chaniri01/Qwenformac.git && cd Qwenformac && ./start
-```
-
-For a ZIP download, use `bash start` inside the extracted folder if executable permissions were lost.
+For an existing clone, run `git pull --ff-only` once to update the installer. Then run `./start` inside the repository. For a browser install, [download the installer ZIP](https://github.com/chaniri01/Qwenformac/releases/download/offline-v1/Qwenformac-mac.zip), extract it and run `bash start` inside the extracted folder. GitHub's automatically generated source archives for the original offline-v1 tag contain the older installer that asks for credentials.
 
 **Requirements** — Apple Silicon, a logged-in macOS 15, 26 or 27 desktop, Apple Command Line Tools already installed, and port 8000 free. Target a 48 GB or larger Mac with at least 45 GB free on its internal disk. Run as your regular user. On a restricted network, have IT provision Command Line Tools before setup. The installer uses Apple's Python and Swift. It does not require Homebrew or pip.
 
 ## Install from GitHub Releases
 
-The first run downloads about 35.6 GB from [this private repository's offline-v1 release](https://github.com/chaniri01/Qwenformac/releases/tag/offline-v1). It installs the matching signed oMLX 0.8.8 image, restores the full Qwen4-35B-A3B-oQ4e-mtp model, builds Qwen Console and generates local credentials. Wait for `Ready`. The Git clone contains the installer and checksums. The model and disk images are release attachments. Setup never downloads files from Hugging Face or another repository.
+The first run downloads about 35.6 GB from [the public offline-v1 release](https://github.com/chaniri01/Qwenformac/releases/tag/offline-v1). It installs the matching signed oMLX 0.8.8 image, restores the full Qwen4-35B-A3B-oQ4e-mtp model, builds Qwen Console and generates local credentials. Wait for `Ready`. The Git clone contains the installer and checksums. The model and disk images are release attachments. Setup never downloads files from Hugging Face or another repository.
 
-- **GitHub CLI installed** — Run `gh auth status` to check your account. If needed, use `gh auth login --hostname github.com` with an account that can read the private repository. Then run `./start`. SSH clone access alone does not authenticate release downloads.
-- **No GitHub CLI** — Run `./start` and enter a fine-grained GitHub token with read-only Contents permission for this repository at the hidden prompt. The installer can also use an existing `GH_TOKEN` or `GITHUB_TOKEN`. It never saves the GitHub token in the oMLX profile. Keep tokens out of command lines, screenshots and Git.
+- **Network access** — The installer uses macOS curl to fetch public HTTPS release URLs and follow GitHub's redirects to its asset hosts. GitHub API access is unnecessary. The local Qwen API still requires a key.
 - **Interrupted transfer** — Run `./start` again. Completed shards and verified parts are reused. An unfinished part restarts. The installer removes its own cached weight parts after each shard passes verification. A complete installation needs no further release downloads for normal startup.
 
 ### Browser download or disconnected installation
 
-Automatic downloads require the GitHub API and GitHub's release download hosts. If the API is blocked, open [offline-v1](https://github.com/chaniri01/Qwenformac/releases/tag/offline-v1) in an authenticated browser. Save the following 23 attachments together without renaming or unpacking them. Disable automatic ZIP expansion in the browser if needed.
+If you need to transfer files manually, open [offline-v1](https://github.com/chaniri01/Qwenformac/releases/tag/offline-v1) in a browser. Save the following 23 attachments together without renaming or unpacking them. Disable automatic ZIP expansion in the browser if needed.
 
 | Files | Count |
 | --- | ---: |

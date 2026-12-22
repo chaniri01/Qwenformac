@@ -124,32 +124,43 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(r.AssetError):
                 client.asset(r.SUPPORT)
 
-    def test_token_prompt_uses_stdin_and_pinned_api_only(self):
+    def test_public_release_uses_only_anonymous_https_even_if_gh_installed(self):
         import release_assets as r
         lock = r.pack_model(self.source, self.files, self.target, part_size=3)
         client = r.Assets(lock, cache=self.root)
-        simulated = "placeholder_test_credential"
-        def curl(args, input, stdout):
-            self.assertEqual(args[0], "/usr/bin/curl")
-            self.assertNotIn(simulated, str(args))
-            self.assertEqual(input, f"Authorization: Bearer {simulated}\n".encode())
-            self.assertNotIn("--location-trusted", args)
-            prefix = f"https://api.github.com/repos/{r.REPO}/releases/"
-            if "--output" in args:
-                self.assertEqual(args[-1], prefix + "assets/42")
-                Path(args[args.index("--output") + 1]).write_bytes((self.target / r.SUPPORT).read_bytes())
-                return mock.Mock(returncode=0, stdout=b"")
-            self.assertEqual(args[-1], prefix + "tags/" + r.TAG)
-            body = {"assets": [{"name": r.SUPPORT, "id": 42}]}
-            return mock.Mock(returncode=0, stdout=json.dumps(body).encode())
-        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(r.shutil, "which", return_value=None), \
-                mock.patch.object(r.sys.stdin, "isatty", return_value=True), \
-                mock.patch.object(r.getpass, "getpass", return_value=simulated) as prompt, \
+        def curl(args, **kwargs):
+            expected = f"https://github.com/{r.REPO}/releases/download/{r.TAG}/{r.SUPPORT}"
+            self.assertEqual(args[:2], ["/usr/bin/curl", "-q"])
+            self.assertEqual(args[-1], expected)
+            for option in ("--proto", "--proto-redir"):
+                self.assertEqual(args[args.index(option) + 1], "=https")
+            self.assertIn("--location", args)
+            self.assertIn("--fail", args)
+            self.assertNotIn("--header", args)
+            self.assertNotIn("input", kwargs)
+            self.assertNotIn("placeholder", str(args))
+            Path(args[args.index("--output") + 1]).write_bytes((self.target / r.SUPPORT).read_bytes())
+            return mock.Mock(returncode=0)
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "placeholder", "GITHUB_TOKEN": "placeholder"}), \
+                mock.patch.object(r.shutil, "which", return_value="/ignored/gh"), \
                 mock.patch.object(r.subprocess, "run", side_effect=curl) as calls:
             client.asset(r.SUPPORT)
             client.asset(r.SUPPORT)
-            prompt.assert_called_once()
-            self.assertEqual(calls.call_count, 2)
+            calls.assert_called_once()
+
+    def test_transfer_failure_requires_no_login_and_leaves_no_partial_asset(self):
+        import release_assets as r
+        lock = r.pack_model(self.source, self.files, self.target, part_size=3)
+        cache = self.root / "empty"
+        cache.mkdir()
+        client = r.Assets(lock, cache=cache)
+        with mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch.object(r.shutil, "which", return_value=None), \
+                mock.patch.object(r.subprocess, "run", return_value=mock.Mock(returncode=22)) as calls:
+            with self.assertRaisesRegex(r.AssetError, "QWEN_ASSET_DIR"):
+                client.asset(r.SUPPORT)
+            calls.assert_called_once()
+        self.assertEqual(list(cache.iterdir()), [])
 
     def test_normal_rerun_does_not_download_or_overwrite_changed_installed_model(self):
         import install as m

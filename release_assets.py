@@ -1,12 +1,9 @@
-"""Create and restore the pinned private GitHub release using only the standard library."""
-import getpass
+"""Create and restore the pinned public GitHub release with Python and macOS curl."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import zipfile
 
@@ -104,50 +101,21 @@ class Assets:
         self.lock = lock
         self.directory = directory
         self.cache = cache
-        self.token = None
-        self.ids = None
-
-    def api(self, endpoint, output=None):
-        # Feed the auth header through stdin. curl strips it on cross-host redirects.
-        accept = "application/octet-stream" if output else "application/vnd.github+json"
-        args = ["/usr/bin/curl", "-q", "--silent", "--fail", "--location", "--proto", "=https",
-                "--proto-redir", "=https", "--retry", "3", "--connect-timeout", "25",
-                "--speed-limit", "5000", "--speed-time", "120", "--header", "@-",
-                "--header", f"Accept: {accept}"]
-        if output:
-            args.extend(["--output", str(output)])
-        args.append(f"https://api.github.com/repos/{REPO}/releases/{endpoint}")
-        result = subprocess.run(args, input=f"Authorization: Bearer {self.token}\n".encode(),
-                                stdout=subprocess.PIPE)
-        if result.returncode:
-            raise AssetError(f"GitHub download failed (curl {result.returncode}). "
-                             "Check repository read access or use QWEN_ASSET_DIR. See README.")
-        return result.stdout
 
     def download(self, name, path):
-        print(f"Downloading {name} ({self.lock['assets'][name]['size'] / 1e9:.2f} GB)")
-        if shutil.which("gh"):
-            result = subprocess.run(
-                ["gh", "release", "download", TAG, "--repo", f"github.com/{REPO}",
-                 "--pattern", name, "--output", str(path)],
-                env=dict(os.environ, GH_NO_UPDATE_NOTIFIER="1", GH_PROMPT_DISABLED="1"),
-                stderr=subprocess.DEVNULL)
-            if result.returncode:
-                raise AssetError(f"Cannot download {name}. Check gh auth status, network access "
-                                 "and disk space, or use QWEN_ASSET_DIR. See README.")
-            return
-        if self.ids is None:
-            self.token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-            if not self.token and sys.stdin.isatty():
-                self.token = getpass.getpass(f"GitHub token for {REPO} (Contents: read, hidden): ")
-            if not self.token or not all(c.isalnum() or c == "_" for c in self.token):
-                raise AssetError("Use a GitHub read token or set QWEN_ASSET_DIR. See README.")
-            metadata = json.loads(self.api(f"tags/{TAG}"))
-            self.ids = {a["name"]: a["id"] for a in metadata["assets"]}
-        asset_id = self.ids.get(name)
-        if not isinstance(asset_id, int):
-            raise AssetError(f"Release asset unavailable: {name}")
-        self.api(f"assets/{asset_id}", path)
+        size = self.lock["assets"][name]["size"]
+        print(f"Downloading {name} ({size / 1e9:.2f} GB)")
+        url = f"https://github.com/{REPO}/releases/download/{TAG}/{safe_name(name)}"
+        # -q must come first so a local curlrc cannot inject credentials or options.
+        result = subprocess.run([
+            "/usr/bin/curl", "-q", "--fail", "--location", "--progress-bar",
+            "--proto", "=https", "--proto-redir", "=https", "--retry", "3",
+            "--connect-timeout", "25", "--speed-limit", "5000", "--speed-time", "120",
+            "--max-filesize", str(size), "--output", str(path), url,
+        ], stdin=subprocess.DEVNULL)
+        if result.returncode:
+            raise AssetError(f"Cannot download {name} (curl {result.returncode}). "
+                             "Check GitHub Releases access and disk space, or use QWEN_ASSET_DIR. See README.")
 
     def asset(self, name):
         spec = self.lock["assets"].get(safe_name(name))
