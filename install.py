@@ -1,6 +1,5 @@
 """One-command, local-only installer and controller for Apple Silicon."""
 import argparse
-import concurrent.futures
 import datetime
 import fcntl
 import hashlib
@@ -19,6 +18,10 @@ import urllib.request
 import urllib.error
 
 HERE = Path(__file__).resolve().parent
+# The launcher uses Python isolated mode. Load the sibling module from this checkout.
+sys.path.insert(0, str(HERE))
+from release_assets import AssetError, Assets, TAG, digest, safe_name, verify_existing
+
 HOME = Path.home()
 BASE = HOME / ".omlx"
 APPS = HOME / "Applications"
@@ -96,26 +99,18 @@ def prepare_profile(base):
     return auth["api_key"]
 
 
-def digest(path):
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(8 * 1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
+def release_client():
+    lock = json.loads((HERE / "release-lock.json").read_text())
+    if "QWEN_ASSET_DIR" in os.environ:
+        root = os.environ["QWEN_ASSET_DIR"]
+        check(root and Path(root).is_absolute() and Path(root).is_dir(),
+              "Set QWEN_ASSET_DIR to the absolute path of an existing release asset directory.")
+        return Assets(lock, directory=Path(root))
+    private_dir(CACHE / TAG)
+    return Assets(lock, cache=CACHE / TAG)
 
 
-def fetch(url, path, size, sha256):
-    check(not path.is_symlink(), "Refusing a symbolic link in the download folder.")
-    if not path.exists() or path.stat().st_size < size:
-        print(f"Downloading {path.name} ({size / 1e9:.2f} GB)")
-        subprocess.run(["/usr/bin/curl", "-q", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
-                        "--retry", "3", "--speed-limit", "5000", "--speed-time", "120",
-                        "--connect-timeout", "25", "-C", "-", "-o", str(path), url], check=True)
-    check(path.stat().st_size == size and digest(path) == sha256,
-          f"Integrity check failed. Move the damaged file aside and retry: {path}")
-
-
-def prepare_model(base, force=False):
+def prepare_model(base, assets, force=False):
     parent = base / "models"
     private_dir(parent)
     target = parent / MODEL
@@ -131,21 +126,26 @@ def prepare_model(base, force=False):
     if stage == target and not force and stamp.is_file() and json.loads(stamp.read_text()) == fingerprint():
         print("Model already verified.")
         return
-    remaining = sum(max(0, entry["size"] - (stage / name).stat().st_size)
-                    if (stage / name).exists() else entry["size"] for name, entry in files.items())
-    check(shutil.disk_usage(base).free >= remaining + 2 * 1024**3,
-          f"Free at least {remaining / 1e9 + 2.2:.1f} GB for the model and working space.")
-    prefix = "https://huggingface.co/{repo}/resolve/{revision}/".format(**MANIFEST)
-    def verify(name):
-        check(Path(name).name == name and name not in (".", ".."), "Invalid file name.")
-        if stage == target:
-            check((stage/name).is_file() and (stage/name).stat().st_size == files[name]["size"],
-                  f"Existing model is incomplete: {name}. See README.")
-        fetch(prefix + name, stage/name, **files[name])
+    missing = []
+    for name, spec in files.items():
+        path = stage / safe_name(name)
+        check(not path.is_symlink(), f"Unexpected model link: {path}")
+        if stage == target or (path.exists() and path.stat().st_size == spec["size"]):
+            verify_existing(path, **spec)
+        else:
+            missing.append(name)
+    if missing:
+        remaining = sum(files[name]["size"] for name in missing)
+        # Assemble one shard at a time and release the downloaded parts after verification.
+        workspace = 2 * 1024**3
+        if assets.directory is None:
+            workspace += max(files[name]["size"] for name in missing)
+        check(shutil.disk_usage(base).free >= remaining + workspace,
+              f"Free at least {(remaining + workspace) / 1e9:.1f} GB for model installation.")
+    for name in missing:
+        assets.restore(name, stage / name, **files[name])
         if name.endswith(".safetensors"):
-            print("Verified", name)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(verify, files))
+            print("Restored and verified", name)
     record = fingerprint()
     if stage != target:
         stage.rename(target)
@@ -163,14 +163,14 @@ def verify_engine(app):
     check((app / "Contents/MacOS/omlx-cli").is_file(), "oMLX CLI missing.")
 
 
-def prepare_engine(major):
+def prepare_engine(major, assets):
     for candidate in (Path("/Applications/oMLX.app"), APPS / "oMLX.app"):
         if candidate.exists():
             verify_engine(candidate)
             return
     tag, size, sha = IMAGES[26 if major >= 26 else 15]
-    dmg = CACHE / f"oMLX-{VERSION}-{tag}.dmg"
-    fetch(f"https://github.com/jundot/omlx/releases/download/v{VERSION}/{dmg.name}", dmg, size, sha)
+    dmg = assets.asset(f"oMLX-{VERSION}-{tag}.dmg")
+    verify_existing(dmg, size, sha)
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
         mount = Path(tmp) / "volume"
         mount.mkdir()
@@ -283,8 +283,9 @@ def main():
             return
         APPS.mkdir(exist_ok=True)
         admin = prepare_profile(BASE)
-        prepare_engine(major)
-        prepare_model(BASE, options.action == "verify")
+        assets = release_client()
+        prepare_engine(major, assets)
+        prepare_model(BASE, assets, options.action == "verify")
         fresh = install_console()
         if options.action == "verify":
             print("Verified runtime, model and console.")
@@ -301,5 +302,5 @@ if __name__ == "__main__":
         main()
     except BlockingIOError:
         sys.exit("Another setup is already running.")
-    except (SetupError, OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (AssetError, SetupError, OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"Setup stopped: {exc}")

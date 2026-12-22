@@ -1,0 +1,139 @@
+{
+  "repo": "chaniri01/Qwenformac",
+  "tag": "offline-v1",
+  "parts": {
+    "model-00001-of-00007.safetensors": [
+      "model-00001-of-00007.safetensors.part01",
+      "model-00001-of-00007.safetensors.part02",
+      "model-00001-of-00007.safetensors.part03"
+    ],
+    "model-00002-of-00007.safetensors": [
+      "model-00002-of-00007.safetensors.part01",
+      "model-00002-of-00007.safetensors.part02",
+      "model-00002-of-00007.safetensors.part03"
+    ],
+    "model-00003-of-00007.safetensors": [
+      "model-00003-of-00007.safetensors.part01",
+      "model-00003-of-00007.safetensors.part02",
+      "model-00003-of-00007.safetensors.part03"
+    ],
+    "model-00004-of-00007.safetensors": [
+      "model-00004-of-00007.safetensors.part01",
+      "model-00004-of-00007.safetensors.part02",
+      "model-00004-of-00007.safetensors.part03"
+    ],
+    "model-00005-of-00007.safetensors": [
+      "model-00005-of-00007.safetensors.part01",
+      "model-00005-of-00007.safetensors.part02",
+      "model-00005-of-00007.safetensors.part03"
+    ],
+    "model-00006-of-00007.safetensors": [
+      "model-00006-of-00007.safetensors.part01",
+      "model-00006-of-00007.safetensors.part02",
+      "model-00006-of-00007.safetensors.part03"
+    ],
+    "model-00007-of-00007.safetensors": [
+      "model-00007-of-00007.safetensors.part01",
+      "model-00007-of-00007.safetensors.part02",
+      "model-00007-of-00007.safetensors.part03"
+    ]
+  },
+  "assets": {
+    "model-00001-of-00007.safetensors.part01": {
+      "size": 1835008000,
+      "sha256": "a27e2e584515f20875302e625640cec7c86583339d0aa9cf809e85ae4c7d6f92"
+    },
+    "model-00001-of-00007.safetensors.part02": {
+      "size": 1835008000,
+      "sha256": "08e62738c4988e94985af4f5549a100c1bbef3571b96869e98aab4d5659b7270"
+    },
+    "model-00001-of-00007.safetensors.part03": {
+      "size": 1330119784,
+      "sha256": "13345e56b494d198a3dff3408613d68506c3d21bc8c1293db00d75460fb1e542"
+    },
+    "model-00002-of-00007.safetensors.part01": {
+      "size": 1835008000,
+      "sha256": "d9749476e914a289166998c4647125dde2459cfe39bb9398f5b01da2ae6054b1"
+    },
+    "model-00002-of-00007.safetensors.part02": {
+      "size": 1835008000,
+      "sha256": "cbaa10d25e10ecd9c0fd24d1c5b1a73f6d041264bd29c4c0a5075f6df63644dd"
+    },
+    "model-00002-of-00007.safetensors.part03": {
+      "size": 1330119846,
+      "sha256": "6dd65ffdf9262c84c07d060b2096c69d1c3ac76f3272dd387a1b1db92c695aae"
+    },
+    "model-00003-of-00007.safetensors.part01": {
+      "size": 1835008000,
+      "sha256": "097d9f5406ff936bf9722c67bef376aa4fd63ea59eadef4aee19f2ff55ab8fc0"
+    },
+    "model-00003-of-00007.safetensors.part02": {
+      "size": 1835008000,
+      "sha256": "26275e60a7f490f0cddcd88a840c28d574132976ab668818c35e0d97d541f900"
+    },
+    "model-00003-of-00007.safetensors.part03": {
+      "size": 1343989763,
+      "sha256": "931a33395e635162c4548ad0bc7c01066d50bb5c7a18159b996d027d8299439d"
+    },
+    "model-00004-of-00007.safetensors.part01": {
+      "size": 1835008000,
+      "sha256": "a3dad80305ad19e77c63de2b508941d93529612cdfddc9b8e2585e9b26330609"
+    },
+    "model-00004-of-00007.safetensors.part02": {
+      "size": 1835008000,
+      "sha256": "2f73c9f837a277a87b7473adc7768f12d3bacb06550a31c4b9e30c44082cf34e"
+    },
+    "model-00004-of-00007.safetensors.part03": {
+      "size": 1431647561,
+      "sha256": "9615555b9d95e20ed4f7195d78e79911d7cfd565b966eec516c548537eb952b0"
+    },
+    "model-00005-of-00007.safetensors.part01": {
+      "size": 1835008000,
+      "sha256": "83b6c8337cf3ff683db4d490b1e41483032ae03587b2302019d2c78b52a427c1"
+    },
+    "model-00005-of-00007.safetensors.part02": {
+      "size": 1835008000,
+      "sha256": "45e19f561eeb48a82f1c7e41426eca5085030c0a7d46e5e2199b72737b016605"
+    },
+    "model-00005-of-00007.safetensors.part03": {
+      "size": 1463826457,
+      "sha256": "25575cbd2fda48b063ef0360d7a2ae7ce604f4aaac8cfb8e7326c0c98d59c98e"
+    },
+    "model-00006-of-00007.safetensors.part01": {
+      "size": 1835008000,
+      "sha256": "13ba3a371b015f379a3f2678aa82c0f5e394c0a93f502e81fe0ea5c01301c709"
+    },
+    "model-00006-of-00007.safetensors.part02": {
+      "size": 1835008000,
+      "sha256": "b4b64655d11940bcab9d58320c7afd86b87de8730a2e7655c5962e57ca0d3cb0"
+    },
+    "model-00006-of-00007.safetensors.part03": {
+      "size": 1463826480,
+      "sha256": "60296dbcce6bb43f62f678ad28ea6f81359436804d3baf1589428bba0e08be45"
+    },
+    "model-00007-of-00007.safetensors.part01": {
+      "size": 1835008000,
+      "sha256": "f67bb1448da6ad46bd0775d4df365265c8db00f5c2a702685d34f205af7ecb84"
+    },
+    "model-00007-of-00007.safetensors.part02": {
+      "size": 1835008000,
+      "sha256": "28ea6d1c2f598631171fa14ea9e04e09e78cb0a2acd6daf3fbf8ba311e84d86a"
+    },
+    "model-00007-of-00007.safetensors.part03": {
+      "size": 1161835600,
+      "sha256": "736f36ffdd0ae0af5c651cd07c8d582d810def1b3bbb3e1dd33b547630e1320c"
+    },
+    "qwen4-support.zip": {
+      "size": 5558751,
+      "sha256": "dddf15757c1f20b961a8fcf2ad8f1a8b000c8531d298f95e2278d72610e478ff"
+    },
+    "oMLX-0.8.8-macos15-sequoia.dmg": {
+      "size": 393616166,
+      "sha256": "4cb3db5b249fb812f899fea5bbcb99cee7193a025a2e6262a8b1b7226d9f31a5"
+    },
+    "oMLX-0.8.8-macos26-27.dmg": {
+      "size": 405713781,
+      "sha256": "cfe85a3fd7f022ed467a80c406fa28447befdd90d72889a1d761f0ef5e4614de"
+    }
+  }
+}

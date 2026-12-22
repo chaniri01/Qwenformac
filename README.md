@@ -18,9 +18,33 @@ git clone git@github.com:chaniri01/Qwenformac.git && cd Qwenformac && ./start
 
 For a ZIP download, use `bash start` inside the extracted folder if executable permissions were lost.
 
-**Requirements** — Apple Silicon, a logged-in macOS 15, 26 or 27 desktop, Apple Command Line Tools, port 8000 free and internet for the first install. Target a 48 GB or larger Mac with at least 45 GB free on its internal disk. Run as your regular user. If macOS prompts for Command Line Tools, complete the Apple installer and run the command again. A full Xcode installation, Homebrew and third-party Python packages are unnecessary.
+**Requirements** — Apple Silicon, a logged-in macOS 15, 26 or 27 desktop, Apple Command Line Tools already installed, and port 8000 free. Target a 48 GB or larger Mac with at least 45 GB free on its internal disk. Run as your regular user. On a restricted network, have IT provision Command Line Tools before setup. The installer uses Apple's Python and Swift. It does not require Homebrew or pip.
 
-The first run verifies and installs [oMLX 0.8.8](https://github.com/jundot/omlx/releases/tag/v0.8.8), downloads the [Qwen4 oQ4e checkpoint](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp) (about 35.2 GB), builds Qwen Console, generates credentials on this Mac and starts the server. Wait for `Ready`. An interrupted download can resume with the same command. Weights and credentials stay out of Git.
+## Install from GitHub Releases
+
+The first run downloads about 35.6 GB from [this private repository's offline-v1 release](https://github.com/chaniri01/Qwenformac/releases/tag/offline-v1). It installs the matching signed oMLX 0.8.8 image, restores the full Qwen4-35B-A3B-oQ4e-mtp model, builds Qwen Console and generates local credentials. Wait for `Ready`. The Git clone contains the installer and checksums. The model and disk images are release attachments. Setup never downloads files from Hugging Face or another repository.
+
+- **GitHub CLI installed** — Run `gh auth status` to check your account. If needed, use `gh auth login --hostname github.com` with an account that can read the private repository. Then run `./start`. SSH clone access alone does not authenticate release downloads.
+- **No GitHub CLI** — Run `./start` and enter a fine-grained GitHub token with read-only Contents permission for this repository at the hidden prompt. The installer can also use an existing `GH_TOKEN` or `GITHUB_TOKEN`. It never saves the GitHub token in the oMLX profile. Keep tokens out of command lines, screenshots and Git.
+- **Interrupted transfer** — Run `./start` again. Completed shards and verified parts are reused. An unfinished part restarts. The installer removes its own cached weight parts after each shard passes verification. A complete installation needs no further release downloads for normal startup.
+
+### Browser download or disconnected installation
+
+Automatic downloads require the GitHub API and GitHub's release download hosts. If the API is blocked, open [offline-v1](https://github.com/chaniri01/Qwenformac/releases/tag/offline-v1) in an authenticated browser. Save the following 23 attachments together without renaming or unpacking them. Disable automatic ZIP expansion in the browser if needed.
+
+| Files | Count |
+| --- | ---: |
+| `model-00001-of-00007.safetensors.part01` through `model-00007-of-00007.safetensors.part03` (parts 01, 02 and 03 for each of seven shards) | 21 |
+| `qwen4-support.zip` | 1 |
+| `oMLX-0.8.8-macos15-sequoia.dmg` for macOS 15 or `oMLX-0.8.8-macos26-27.dmg` for macOS 26 or 27 | 1 |
+
+From the repository, use the absolute path of that folder. The example assumes you saved the files in `~/Downloads/QwenAssets`.
+
+```sh
+QWEN_ASSET_DIR="$HOME/Downloads/QwenAssets" ./start
+```
+
+This mode reads only the supplied directory for installation files. It never falls back to a network download and leaves those files intact. Allow about 80 GB free before downloading if both copies will share a disk. Use a separate disk for the attachments to reduce internal storage use. The installer checks [release-lock.json](release-lock.json) for each attachment and [model-lock.json](model-lock.json) for each of the 22 restored files. See [third-party notices](THIRD-PARTY-NOTICES.txt) for provenance and licensing.
 
 ## Everyday controls
 

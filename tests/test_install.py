@@ -66,9 +66,9 @@ class InstallerTests(unittest.TestCase):
         p = self.base / "item"
         p.write_bytes(b"abc")
         digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        m.fetch("https://example.invalid",p,3,digest)
+        m.verify_existing(p,3,digest)
         p.write_bytes(b"bad")
-        with self.assertRaises(m.SetupError): m.fetch("https://example.invalid",p,3,digest)
+        with self.assertRaises(m.AssetError): m.verify_existing(p,3,digest)
         self.assertEqual(p.read_bytes(),b"bad")
 
     def test_demo_refuses_unknown_functions_and_unlisted_targets(self):
