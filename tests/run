@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .build
+/usr/bin/python3 -B -m unittest discover -s tests -v
+compile() {
+    /usr/bin/swiftc -module-cache-path "$PWD/.build/cache" "$@"
+}
+compile console/Core.swift tests/CoreTests.swift -o .build/core-tests
+.build/core-tests
+compile console/Clipboard.swift tests/ClipboardTests.swift -o .build/clipboard-tests
+.build/clipboard-tests
+compile console/{Core,Keys,Clipboard,Console}.swift -o .build/QwenConsole
+compile console/{Core,Control}.swift -o .build/control
+if [[ "${1:-}" == "--live" ]]; then
+    compile console/{Core,Keys}.swift tests/LiveKeys.swift -o .build/key-test
+    .build/key-test
+    /usr/bin/python3 -B examples/tools.py
+fi
